@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 — 2026-12-17
+
+- Added [live props](docs/features/live-props.md) with `Inertia::live()`, `Prop::live()`, `LiveChannel`, `Inertia::broadcastProps()` and `Header::SOCKET_ID`. Requires Inertia client 3.11+.
+- Added opt-in [BigInt support](docs/features/big-integers.md) for props and flash. Set `preserveBigIntegers` on `Inertia` or an individual `render()` call. Requires Inertia client 3.8+.
+- Partial reloads skip lazy parents of excluded dotted paths. The resolver reuses unchanged arrays and skips per-field selection inside fully requested branches.
+- First visits ignore client state headers for deferred once props, resets and scroll direction. Rescued prop paths remain strings even for numeric keys.
+- Inertia redirects after `QUERY` now use `303` for a `302` response. A `304` with a fragment in `Location` keeps its status. `back()` uses its fallback when the request URI has no host to verify an absolute referer.
+- Malformed SSR markup falls back to client rendering. PHP templates can leave nested output buffers open without losing earlier markup.
+- The cookie flash store can read deeply nested data that fits its encoding and size limits.
+- Development tools support PHPUnit 12 and 13 and use PHP_CodeSniffer 4. Existing PHP calls and runtime requirements remain compatible.
+
 ## 2.0.0 — 2026-10-28
 
 2.0 implements the protocol of Inertia.js 3 and moves the package to the layout of the other Solo packages. See the [upgrade guide](https://solophp.github.io/Inertia/guide/upgrading).

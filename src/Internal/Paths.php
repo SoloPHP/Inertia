@@ -14,10 +14,13 @@ final class Paths
      *
      * @param list<string> $paths
      */
-    public static function within(string $path, array $paths): bool
+    public static function within(string $path, array $paths, bool $includeParents = false): bool
     {
         foreach ($paths as $selected) {
             if ($path === $selected || str_starts_with($path, "$selected.")) {
+                return true;
+            }
+            if ($includeParents && str_starts_with($selected, "$path.")) {
                 return true;
             }
         }

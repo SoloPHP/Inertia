@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Solo\Inertia\Ssr;
 
-use JsonException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -48,21 +47,22 @@ final readonly class HttpGateway implements SsrGatewayInterface
             return $this->failed($page, ['error' => $e->getMessage(), 'type' => 'connection']);
         }
 
-        try {
-            $data = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            $data = null;
-        }
-
+        $payload = (string) $response->getBody();
         if ($response->getStatusCode() !== 200) {
-            return $this->failed($page, is_array($data) ? $data : [
+            $error = json_decode($payload, true);
+            return $this->failed($page, is_array($error) ? $error : [
                 'error' => 'The SSR server answered ' . $response->getStatusCode(),
             ]);
         }
 
-        $head = is_array($data) ? $data['head'] ?? [] : null;
-        $body = is_array($data) ? $data['body'] ?? null : null;
-        if (!is_array($head) || !is_string($body) || array_filter($head, is_string(...)) !== $head) {
+        // Keep JSON objects distinct from arrays. An empty head must be a list.
+        $data = json_decode($payload);
+        $head = is_object($data) ? $data->head ?? null : null;
+        $body = is_object($data) ? $data->body ?? null : null;
+        if (
+            !is_string($body) || trim($body) === ''
+            || !is_array($head) || array_filter($head, is_string(...)) !== $head
+        ) {
             return $this->failed($page, ['error' => 'The SSR server answered without head and body']);
         }
 
@@ -76,13 +76,9 @@ final readonly class HttpGateway implements SsrGatewayInterface
     private function failed(array $page, array $error): null
     {
         $this->logger?->warning('Server-side rendering of {component} failed, rendering on the client: {error}', [
+            ...array_filter($error, is_string(...), ARRAY_FILTER_USE_KEY),
             'component' => $page['component'] ?? null,
             'url' => $page['url'] ?? null,
-            ...array_filter(
-                $error,
-                static fn(mixed $value, int|string $key): bool => is_string($key) && $key !== 'component',
-                ARRAY_FILTER_USE_BOTH,
-            ),
             'error' => is_string($error['error'] ?? null) ? $error['error'] : 'unknown error',
         ]);
 

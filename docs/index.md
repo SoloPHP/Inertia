@@ -21,11 +21,11 @@ hero:
 
 features:
   - icon: 📄
-    title: The whole protocol
+    title: Inertia 3 responses
     details: 'Inertia 3: the page object in a script element, partial reloads by path with only, except and reset, version conflicts, external and fragment redirects, error bags, flash data, history flags.'
   - icon: 🧩
     title: Props with rules
-    details: 'Inertia::always(), optional(), defer(), merge(), deepMerge(), once() and scroll() — the categories the protocol defines, combinable and resolvable at any depth.'
+    details: 'Load data on demand, refresh live props on broadcast events, and preserve large integer IDs as JavaScript BigInt values.'
   - icon: 💤
     title: Lazy by default
     details: 'A Closure prop is called only when the response sends it, so a partial reload costs only the props it asks for.'

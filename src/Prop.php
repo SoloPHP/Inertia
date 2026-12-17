@@ -14,10 +14,12 @@ use LogicException;
 /**
  * A prop with its own rules for when it is sent and how the client treats it. The
  * factories on Inertia create one: always(), optional(), defer(), merge(), deepMerge(),
- * once() and scroll(). Each method below returns a changed copy, so the categories
+ * once(), live() and scroll(). Each method below returns a changed copy, so the categories
  * combine: `Inertia::defer(fn() => ...)->merge()->once()`.
  *
  * A Closure value is called only when the prop is sent, as for a plain prop.
+ *
+ * @phpstan-type LiveBinding array{events: list<string|object>, channels: list<string|LiveChannel>}
  */
 final readonly class Prop
 {
@@ -42,6 +44,8 @@ final readonly class Prop
      * @param ScrollMetadata|Closure|null $scroll  Infinite scroll: the cursor, or a Closure that takes the
      *                                             resolved value and returns it
      * @param string                    $wrapper   Infinite scroll: the key of the items in the value
+     * @param list<LiveBinding>         $live      Each call pairs events with its own channel overrides
+     * @param int|null                  $throttle  Live refresh interval in milliseconds
      */
     public function __construct(
         public mixed $value,
@@ -59,6 +63,8 @@ final readonly class Prop
         public bool $fresh = false,
         public ScrollMetadata|Closure|null $scroll = null,
         public string $wrapper = 'data',
+        public array $live = [],
+        public ?int $throttle = null,
     ) {
         if ($value instanceof self) {
             throw new LogicException('A prop wraps a value or a Closure, not another Prop: chain its methods instead');
@@ -77,6 +83,12 @@ final readonly class Prop
         }
         if ($scroll !== null && $merge !== null) {
             throw new LogicException('An infinite scroll prop merges at its wrapper; it takes no other merge');
+        }
+        if ($live !== [] && ($merge !== null || $scroll !== null)) {
+            throw new LogicException('A merge or infinite scroll prop cannot be live');
+        }
+        if ($throttle !== null && ($live === [] || $throttle < 0)) {
+            throw new LogicException('A throttle requires a live prop and a non-negative interval in milliseconds');
         }
         if (($appendAt !== [] || $prependAt !== []) && $merge !== 'append' && $merge !== 'prepend') {
             throw new LogicException('A deep merge merges the whole prop; it takes no append or prepend paths');
@@ -143,6 +155,29 @@ final readonly class Prop
         return $this->with(once: true);
     }
 
+    /**
+     * Add listeners without changing the channels of previous events.
+     *
+     * @param string|object|list<string|object> $on
+     * @param string|LiveChannel|list<string|LiveChannel>|null $channel
+     */
+    public function live(
+        string|object|array $on,
+        string|LiveChannel|array|null $channel = null,
+        ?int $throttle = null,
+    ): self {
+        if ($on === []) {
+            throw new LogicException('A live prop must listen for at least one event');
+        }
+
+        $binding = [
+            'events' => is_array($on) ? $on : [$on],
+            'channels' => $channel === null ? [] : (is_array($channel) ? $channel : [$channel]),
+        ];
+
+        return $this->with(live: [...$this->live, $binding], throttle: $throttle);
+    }
+
     /** A once prop remembered under $key, which pages that call the prop differently can share */
     public function as(string|BackedEnum $key): self
     {
@@ -192,6 +227,7 @@ final readonly class Prop
      * @param list<string>|null $appendAt
      * @param list<string>|null $prependAt
      * @param list<string>|null $matchOn
+     * @param list<LiveBinding>|null $live
      */
     private function with(
         ?string $group = null,
@@ -203,6 +239,8 @@ final readonly class Prop
         ?string $key = null,
         ?int $expiresAt = null,
         ?bool $fresh = null,
+        ?array $live = null,
+        ?int $throttle = null,
     ): self {
         return new self(
             $this->value,
@@ -220,6 +258,8 @@ final readonly class Prop
             $fresh ?? $this->fresh,
             $this->scroll,
             $this->wrapper,
+            $live ?? $this->live,
+            $throttle ?? $this->throttle,
         );
     }
 }

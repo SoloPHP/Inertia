@@ -6,7 +6,6 @@ namespace Solo\Inertia;
 
 use RuntimeException;
 use Solo\Inertia\Contracts\RootViewInterface;
-use Throwable;
 
 /**
  * The root template as a plain PHP file. It gets these variables:
@@ -59,13 +58,24 @@ final readonly class PhpRootView implements RootViewInterface
                 require func_get_arg(0);
             };
             $include($this->template, $variables); // @phpstan-ignore arguments.count (read with func_get_arg())
-        } catch (Throwable $e) {
-            while (ob_get_level() > $level) {
-                ob_end_clean();
-            }
-            throw $e;
-        }
 
-        return (string) ob_get_clean();
+            // Finish any buffers left open by the template inside our own buffer.
+            while (ob_get_level() > $level + 1) {
+                if (!ob_end_flush()) {
+                    throw new RuntimeException('Unable to flush a template output buffer');
+                }
+            }
+            if (ob_get_level() <= $level) {
+                throw new RuntimeException('The root template closed the view output buffer');
+            }
+
+            return (string) ob_get_clean();
+        } finally {
+            while (ob_get_level() > $level) {
+                if (!ob_end_clean()) {
+                    break;
+                }
+            }
+        }
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Solo\Inertia;
 
 use InvalidArgumentException;
-use JsonException;
 use LengthException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -132,11 +131,8 @@ final readonly class CookieFlashStore implements FlashStoreInterface
         }
 
         $json = base64_decode(strtr($payload, '-_', '+/'), true);
-        try {
-            $fields = $json === false ? null : json_decode($json, true, 64, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return null;
-        }
+        // json_decode needs one more level than json_encode's default maximum depth.
+        $fields = $json === false ? null : json_decode($json, true, Json::DEPTH + 1);
         if (!is_array($fields)) {
             return null;
         }

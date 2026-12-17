@@ -74,6 +74,7 @@ final class HttpGatewayTest extends TestCase
             'error' => 'window is not defined',
             'type' => 'browser-api',
             'component' => 'Events/Show',
+            'url' => '/other',
             'hint' => 'Wrap browser-specific code in a lifecycle hook',
             'sourceLocation' => 'resources/js/Pages/Events/Show.vue:14:3',
         ]));
@@ -102,7 +103,8 @@ final class HttpGatewayTest extends TestCase
 
     public function testAnswerWithoutMarkupIsAFailure(): void
     {
-        self::assertNull($this->gateway(fn() => self::json(200, ['head' => [1], 'body' => '']))->render(self::PAGE));
+        $badHead = ['head' => [1], 'body' => '<div></div>'];
+        self::assertNull($this->gateway(fn() => self::json(200, $badHead))->render(self::PAGE));
         self::assertNull($this->gateway(fn() => new Response(200, [], 'not json'))->render(self::PAGE));
         self::assertNull($this->gateway(fn() => new Response(502, [], 'Bad Gateway'))->render(self::PAGE));
         self::assertCount(3, $this->logger->records);
@@ -124,6 +126,26 @@ final class HttpGatewayTest extends TestCase
         self::assertStringContainsString('<meta name="ssr" content="yes">', $html);
         self::assertStringContainsString('<div data-server-rendered="true" id="app">Hello</div>', $html);
         self::assertStringNotContainsString('<div id="app"></div>', $html);
+    }
+
+    public function testInvalidMarkupFallsBackToClientRendering(): void
+    {
+        $invalid = [
+            ['body' => '<div></div>'],
+            ['head' => (object) [], 'body' => '<div></div>'],
+            ['head' => [], 'body' => '  '],
+        ];
+        foreach ($invalid as $data) {
+            $inertia = new Inertia(
+                new PhpRootView(__DIR__ . '/Fixtures/templates/root.php'),
+                ssr: $this->gateway(fn() => self::json(200, $data)),
+            );
+
+            $response = $inertia->render(self::visit(), self::response(), 'Home');
+            self::assertSame('Home', self::htmlPage($response)['component']);
+        }
+
+        self::assertCount(count($invalid), $this->logger->records);
     }
 
     public function testInertiaVisitIsNotRenderedOnTheServer(): void

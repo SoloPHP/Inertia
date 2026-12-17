@@ -44,6 +44,9 @@ final class Header
     /** Comma-separated keys of the once props the client already has */
     public const string EXCEPT_ONCE_PROPS = 'X-Inertia-Except-Once-Props';
 
+    /** The broadcaster connection that initiated a same-origin request */
+    public const string SOCKET_ID = 'X-Socket-Id';
+
     /** "prefetch" on a request the client makes ahead of a visit */
     public const string PURPOSE = 'Purpose';
 

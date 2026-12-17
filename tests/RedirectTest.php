@@ -124,6 +124,15 @@ final class RedirectTest extends TestCase
         self::assertSame(['title' => 'Required'], $store->get($next)->errors);
     }
 
+    public function testBackCannotVerifyAnAbsoluteRefererWithoutARequestHost(): void
+    {
+        $request = self::xhr('/tasks', 'POST', ['Referer' => 'https://example.com/tasks/create']);
+
+        $response = self::inertia()->back($request, self::response(), '/fallback');
+
+        self::assertSame('/fallback', $response->getHeaderLine('Location'));
+    }
+
     public function testLocationIsA409OnAnInertiaVisit(): void
     {
         $response = self::inertia()->location(self::xhr(), self::response(), 'https://github.com/SoloPHP');

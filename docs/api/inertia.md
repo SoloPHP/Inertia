@@ -13,6 +13,7 @@ public function __construct(
     bool $encryptHistory = false,
     ?LoggerInterface $logger = null,
     string $rootId = 'app',
+    bool $preserveBigIntegers = false,
 )
 ```
 
@@ -25,6 +26,7 @@ public function __construct(
 | `$encryptHistory` | Encrypt the history state of every page |
 | `$logger` | Gets the deferred props that failed and were rescued |
 | `$rootId` | The id of the root element and of the page's script element; the client's `id` option |
+| `$preserveBigIntegers` | Preserve [large integers](/features/big-integers) in props and flash on all pages |
 
 ## render()
 
@@ -38,6 +40,7 @@ public function render(
     ?bool $encryptHistory = null,
     bool $clearHistory = false,
     array $viewData = [],
+    ?bool $preserveBigIntegers = null,
 ): ResponseInterface
 ```
 
@@ -50,6 +53,7 @@ The page `$component` with `$props`, shared props, and what a redirect left: the
 | `$encryptHistory` | Encrypt this page's history; `null` follows `EncryptHistoryMiddleware` and the constructor |
 | `$clearHistory` | Rotate the history encryption key |
 | `$viewData` | Template data that never reaches the client |
+| `$preserveBigIntegers` | Override the constructor setting for this response. `null` inherits the default. |
 
 Throws `InvalidArgumentException` for an empty component name, `LogicException` for a dotted key that cannot nest, and whatever a resolved prop throws, unless it is a rescued deferred prop.
 
@@ -68,7 +72,7 @@ public function redirect(
 ): ResponseInterface
 ```
 
-A redirect to `$url`. `$flash`, `$errors`, `$clearHistory` and `$preserveFragment` reach the next page Inertia renders, together with what an earlier redirect left and no page has shown. Throws `InvalidArgumentException` for a status outside 3xx, and `LogicException` when there is something to carry and no flash store. See [Redirects](/features/redirects).
+A redirect to `$url`. `$flash`, `$errors`, `$clearHistory` and `$preserveFragment` reach the next page Inertia renders, together with what an earlier redirect left and no page has shown. Throws `InvalidArgumentException` unless the status is `301`, `302`, `303`, `307` or `308`, and `LogicException` when there is something to carry and no flash store. See [Redirects](/features/redirects).
 
 ## back()
 
@@ -120,10 +124,24 @@ public static function defer(callable $resolver, string $group = 'default', bool
 public static function merge(mixed $value): Prop
 public static function deepMerge(mixed $value): Prop
 public static function once(callable $resolver): Prop
+public static function live(
+    mixed $value,
+    string|object|array $on,
+    string|LiveChannel|array|null $channel = null,
+    ?int $throttle = null,
+): Prop
 public static function scroll(mixed $value, ScrollMetadata|callable $metadata, string $wrapper = 'data'): Prop
 ```
 
-Each returns a [`Prop`](/api/prop); callables become Closures.
+Each returns a [`Prop`](/api/prop). For event names, channels and throttling, see [Live Props](/features/live-props).
+
+## broadcastProps()
+
+```php
+public static function broadcastProps(array $props): array
+```
+
+Builds the `__inertia.props` part of a [broadcast payload](/features/live-props#sending-values). Dotted paths stay literal. Include the returned array in the event your broadcaster sends.
 
 ## Constants
 

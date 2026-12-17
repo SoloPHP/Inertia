@@ -6,11 +6,11 @@ After a form, a handler redirects to a page, and the client follows the redirect
 return $this->inertia->redirect($request, $response, '/users');
 ```
 
-`redirect()` sets a `302` and the `Location` header; `status` takes another 3xx. Its [flash](/features/flash-data), `errors`, `clearHistory` and `preserveFragment` options reach the next page the redirect leads to.
+`redirect()` sets a `302` and the `Location` header. The `status` option also accepts `301`, `303`, `307` and `308`. Its [flash](/features/flash-data), `errors`, `clearHistory` and `preserveFragment` options reach the next page the redirect leads to.
 
-## 303 after PUT, PATCH and DELETE
+## 303 after PUT, PATCH, DELETE and QUERY
 
-A browser follows a `302` with the method of the request that got it, so a redirect after a `PUT` would `PUT` again. `InertiaMiddleware` turns a `302` after a `PUT`, `PATCH` or `DELETE` into a `303 See Other`, which the browser follows with a `GET` — whoever made the redirect, your error middleware included, as long as `InertiaMiddleware` is listed before it.
+On an Inertia visit, `InertiaMiddleware` turns a `302` after a `PUT`, `PATCH`, `DELETE` or `QUERY` into a `303 See Other`. The browser then follows the redirect with a `GET`. List `InertiaMiddleware` before your error middleware so this rule also covers redirects from error handlers.
 
 ## Back
 

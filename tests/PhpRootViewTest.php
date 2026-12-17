@@ -45,4 +45,15 @@ final class PhpRootViewTest extends TestCase
 
         self::assertSame($level, ob_get_level());
     }
+
+    public function testUnclosedTemplateBufferIsIncludedWithoutLeakingOutput(): void
+    {
+        $level = ob_get_level();
+        $view = new PhpRootView(__DIR__ . '/Fixtures/templates/buffered.php');
+
+        $html = $view->render([], 'head', 'body', []);
+
+        self::assertSame($level, ob_get_level());
+        self::assertSame('headbody', $html);
+    }
 }

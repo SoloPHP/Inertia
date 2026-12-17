@@ -13,8 +13,10 @@ use Psr\Log\LoggerInterface;
 use Solo\Inertia\Contracts\FlashStoreInterface;
 use Solo\Inertia\Contracts\RootViewInterface;
 use Solo\Inertia\Contracts\SsrGatewayInterface;
+use Solo\Inertia\Internal\BigIntegers;
 use Solo\Inertia\Internal\Json;
 use Solo\Inertia\Internal\PropsResolver;
+use Solo\Inertia\Internal\Redirect;
 use Solo\Inertia\Internal\Vary;
 use stdClass;
 
@@ -47,6 +49,7 @@ final readonly class Inertia
      * @param bool                     $encryptHistory Encrypt the history state of every page
      * @param LoggerInterface|null     $logger         Reports the deferred props that failed and were rescued
      * @param string                   $rootId         The id of the root element, the client's `id` option
+     * @param bool                     $preserveBigIntegers Send unsafe JavaScript integers as BigInt markers
      */
     public function __construct(
         private RootViewInterface $rootView,
@@ -56,6 +59,7 @@ final readonly class Inertia
         private bool $encryptHistory = false,
         private ?LoggerInterface $logger = null,
         private string $rootId = 'app',
+        private bool $preserveBigIntegers = false,
     ) {
     }
 
@@ -72,6 +76,7 @@ final readonly class Inertia
      *                                                EncryptHistoryMiddleware and the constructor
      * @param bool                    $clearHistory   Rotate the key of the encrypted history
      * @param array<string, mixed>    $viewData       Data for the root template only, never sent to the client
+     * @param bool|null               $preserveBigIntegers Override the constructor setting for this page
      */
     public function render(
         ServerRequestInterface $request,
@@ -82,6 +87,7 @@ final readonly class Inertia
         ?bool $encryptHistory = null,
         bool $clearHistory = false,
         array $viewData = [],
+        ?bool $preserveBigIntegers = null,
     ): ResponseInterface {
         $component = $component instanceof BackedEnum ? (string) $component->value : $component;
         if ($component === '') {
@@ -118,6 +124,14 @@ final readonly class Inertia
         if ($flashed->preserveFragment) {
             $page['preserveFragment'] = true;
         }
+        if ($preserveBigIntegers ?? $this->preserveBigIntegers) {
+            $integers = new BigIntegers();
+            $page['preserveBigIntegers'] = true;
+            $page['props'] = $integers->encode($props);
+            if (isset($page['flash'])) {
+                $page['flash'] = $integers->encode($page['flash']);
+            }
+        }
 
         if (self::isInertia($request)) {
             $response->getBody()->write(json_encode($page, Json::FLAGS));
@@ -137,7 +151,7 @@ final readonly class Inertia
     /**
      * A redirect to $url. Flash data, errors and history flags given here reach the
      * next page Inertia renders, through the flash store. InertiaMiddleware turns a
-     * 302 after a PUT, PATCH or DELETE into a 303, so the client follows it with a GET.
+     * 302 after a PUT, PATCH, DELETE or QUERY into a 303, so the client follows it with a GET.
      *
      * @param array<string, mixed> $flash            One-time data for the next page, its `flash`
      * @param array<string, mixed> $errors           Validation errors for the next page, its `errors` prop
@@ -156,11 +170,7 @@ final readonly class Inertia
         bool $preserveFragment = false,
         int $status = 302,
     ): ResponseInterface {
-        if (!in_array($status, [301, 302, 303, 307, 308], true)) {
-            throw new InvalidArgumentException("A redirect has the status 301, 302, 303, 307 or 308, $status given");
-        }
-
-        $response = $response->withStatus($status)->withHeader('Location', $url);
+        $response = Redirect::to($response, $url, $status);
 
         $next = new Flash($flash, $errors, $clearHistory, $preserveFragment);
         if ($next->isEmpty()) {
@@ -205,7 +215,7 @@ final readonly class Inertia
     ): ResponseInterface {
         return self::isInertia($request)
             ? $response->withStatus(409)->withHeader(Header::LOCATION, $url)
-            : $response->withStatus(302)->withHeader('Location', $url);
+            : Redirect::to($response, $url);
     }
 
     /**
@@ -288,6 +298,33 @@ final readonly class Inertia
     }
 
     /**
+     * Refresh the prop when one of the given events is broadcast.
+     *
+     * @param string|object|list<string|object> $on Event names, instances or class names
+     * @param string|LiveChannel|list<string|LiveChannel>|null $channel Overrides the events' broadcastOn()
+     * @param int|null $throttle Minimum interval between refreshes in milliseconds
+     */
+    public static function live(
+        mixed $value,
+        string|object|array $on,
+        string|LiveChannel|array|null $channel = null,
+        ?int $throttle = null,
+    ): Prop {
+        return (new Prop($value))->live($on, $channel, $throttle);
+    }
+
+    /**
+     * Values to include in a broadcast so the client can update the listening props directly.
+     *
+     * @param array<string, mixed> $props Values keyed by literal prop path
+     * @return array{__inertia: array{props: array<array-key, mixed>}}
+     */
+    public static function broadcastProps(array $props): array
+    {
+        return ['__inertia' => ['props' => PropsResolver::broadcast($props)]];
+    }
+
+    /**
      * A page of an infinite scroll list: the client's <InfiniteScroll> merges the items
      * under $wrapper and asks for the page before or after by $metadata.
      *
@@ -357,7 +394,7 @@ final readonly class Inertia
         }
 
         $host = $request->getUri()->getHost();
-        if (isset($parts['host']) ? $host !== '' && strcasecmp($parts['host'], $host) !== 0 : $referer[0] !== '/') {
+        if (isset($parts['host']) ? strcasecmp($parts['host'], $host) !== 0 : $referer[0] !== '/') {
             return null;
         }
 

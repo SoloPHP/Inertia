@@ -52,6 +52,8 @@ export default defineConfig({
           { text: 'Deferred Props', link: '/features/deferred-props' },
           { text: 'Merging Props', link: '/features/merging-props' },
           { text: 'Once Props', link: '/features/once-props' },
+          { text: 'Live Props', link: '/features/live-props' },
+          { text: 'Big Integers', link: '/features/big-integers' },
           { text: 'Infinite Scroll', link: '/features/infinite-scroll' },
           { text: 'Redirects', link: '/features/redirects' },
           { text: 'Validation', link: '/features/validation' },

@@ -71,7 +71,7 @@ List `InertiaMiddleware` before the middleware that turns exceptions into respon
 ```php
 // config/middleware.php
 return [
-    InertiaMiddleware::class,       // 409 for stale assets, 303 after PUT/PATCH/DELETE, fragments, Vary
+    InertiaMiddleware::class,       // 409 for stale assets, 303 after PUT/PATCH/DELETE/QUERY, fragments, Vary
     CsrfMiddleware::class,          // your own: refuses forms without the XSRF token the client echoes
     SharedPropsMiddleware::class,   // your own: props every page gets
     ErrorMiddleware::class,         // your own: exceptions to redirects and error pages

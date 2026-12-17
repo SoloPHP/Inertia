@@ -74,6 +74,41 @@ final class PartialReloadTest extends TestCase
         );
     }
 
+    public function testDottedKeysDoNotEvaluateExcludedParents(): void
+    {
+        $excluded = fn() => throw new RuntimeException('Excluded branch');
+        $request = Inertia::share(self::reload('Users', ['account', 'users'], ['account.settings']), [
+            'auth' => $excluded,
+            'account' => ['id' => 1, 'settings' => $excluded],
+        ]);
+
+        $page = self::pageOf($request, 'Users', [
+            'users' => ['ada'],
+            'auth.permissions' => $excluded,
+            'account.settings.theme' => $excluded,
+        ]);
+
+        self::assertSame(['errors' => [], 'account' => ['id' => 1], 'users' => ['ada']], $page['props']);
+        self::assertSame(['errors', 'auth', 'account'], $page['sharedProps']);
+    }
+
+    public function testDottedKeysResolveASelectedParentOnceAndFilterItsChildren(): void
+    {
+        $calls = 0;
+        $page = self::pageOf(self::reload('Users', ['auth.user', 'auth.flags']), 'Users', [
+            'auth' => static function () use (&$calls): array {
+                $calls++;
+                return ['user' => 'Ada', 'other' => fn() => throw new RuntimeException('Excluded sibling')];
+            },
+            'auth.flags' => Inertia::merge(['beta']),
+            'auth.permissions' => fn() => throw new RuntimeException('Excluded sibling'),
+        ]);
+
+        self::assertSame(1, $calls);
+        self::assertSame(['errors' => [], 'auth' => ['user' => 'Ada', 'flags' => ['beta']]], $page['props']);
+        self::assertSame(['auth.flags'], $page['mergeProps']);
+    }
+
     public function testAnotherComponentGetsAFullResponse(): void
     {
         // The visit ended on another page, such as a login page: no partial reload happens

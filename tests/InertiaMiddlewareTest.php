@@ -54,12 +54,13 @@ final class InertiaMiddlewareTest extends TestCase
         yield 'PUT' => ['PUT', 303];
         yield 'PATCH' => ['PATCH', 303];
         yield 'DELETE' => ['DELETE', 303];
+        yield 'QUERY' => ['QUERY', 303];
         yield 'POST' => ['POST', 302];
         yield 'GET' => ['GET', 302];
     }
 
     #[DataProvider('redirects')]
-    public function testFoundAfterPutPatchOrDeleteBecomesSeeOther(string $method, int $status): void
+    public function testFoundRedirectUsesTheStatusForTheRequestMethod(string $method, int $status): void
     {
         $response = self::process(
             self::xhr(method: $method, version: '1'),
@@ -102,6 +103,17 @@ final class InertiaMiddlewareTest extends TestCase
 
         self::assertSame(302, $response->getStatusCode());
         self::assertSame('/article#section', $response->getHeaderLine('Location'));
+    }
+
+    public function testNotModifiedIsNotARedirectEvenWithALocation(): void
+    {
+        $response = self::process(
+            self::xhr(version: '1'),
+            self::response(304)->withHeader('Location', '/article#section'),
+        );
+
+        self::assertSame(304, $response->getStatusCode());
+        self::assertFalse($response->hasHeader(Header::REDIRECT));
     }
 
     public function testVaryIsAddedOnce(): void

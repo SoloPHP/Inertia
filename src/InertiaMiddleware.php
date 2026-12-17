@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Solo\Inertia\Internal\Redirect;
 use Solo\Inertia\Internal\Vary;
 
 /**
@@ -16,7 +17,7 @@ use Solo\Inertia\Internal\Vary;
  *
  * - a GET from a client built from other assets gets a 409 with X-Inertia-Location
  *   before any handler runs, and the client reloads the page;
- * - a 302 after a PUT, PATCH or DELETE becomes a 303, so the client follows it with a GET;
+ * - a 302 after a PUT, PATCH, DELETE or QUERY becomes a 303, so the client follows it with a GET;
  * - a redirect to a URL with a fragment becomes a 409 with X-Inertia-Redirect, as an
  *   XHR would follow it and lose the fragment;
  * - every response varies by X-Inertia.
@@ -48,17 +49,21 @@ final readonly class InertiaMiddleware implements MiddlewareInterface
         $response = Vary::add($handler->handle($request));
         $status = $response->getStatusCode();
 
-        if ($status === 302 && in_array($method, ['PUT', 'PATCH', 'DELETE'], true)) {
-            $response = $response->withStatus(303);
+        if (!Redirect::isRedirect($status)) {
+            return $response;
         }
 
         $location = $response->getHeaderLine('Location');
-        if ($status >= 300 && $status < 400 && str_contains($location, '#') && !Inertia::isPrefetch($request)) {
+        if (str_contains($location, '#') && !Inertia::isPrefetch($request)) {
             // The redirect's other headers stay, such as the cookie that carries its flash data
-            $response = $response
+            return $response
                 ->withStatus(409)
                 ->withoutHeader('Location')
                 ->withHeader(Header::REDIRECT, $location);
+        }
+
+        if ($status === 302 && in_array($method, ['PUT', 'PATCH', 'DELETE', 'QUERY'], true)) {
+            return $response->withStatus(303);
         }
 
         return $response;

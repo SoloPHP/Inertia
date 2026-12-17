@@ -192,6 +192,35 @@ final class MetadataTest extends TestCase
         self::assertTrue($scroll['posts']['reset']);
     }
 
+    public function testFirstVisitIgnoresClientStateAndMergeIntent(): void
+    {
+        $request = self::visit(headers: [
+            Header::EXCEPT_ONCE_PROPS => 'permissions',
+            Header::RESET => 'tags',
+            Header::INFINITE_SCROLL_MERGE_INTENT => 'prepend',
+        ]);
+
+        $page = self::htmlPage(self::inertia()->render($request, self::response(), 'Feed', [
+            'permissions' => Inertia::defer(fn() => ['edit'])->once(),
+            'tags' => Inertia::merge(['tag']),
+            'posts' => Inertia::scroll(['data' => []], ScrollMetadata::forPage(1, true)),
+        ]));
+
+        self::assertSame(['default' => ['permissions']], $page['deferredProps']);
+        self::assertSame(['tags', 'posts.data'], $page['mergeProps']);
+        self::assertArrayNotHasKey('prependProps', $page);
+    }
+
+    public function testRescuedPathsRemainStringsForNumericKeys(): void
+    {
+        $page = self::render(self::reload('Feed', ['0', 'posts']), [
+            0 => Inertia::defer(fn() => throw new \RuntimeException('Down'), rescue: true),
+            'posts' => [],
+        ]);
+
+        self::assertSame(['0'], $page['rescuedProps']);
+    }
+
     public function testDeferredScrollPropHasNoCursorOnTheFullVisit(): void
     {
         $posts = Inertia::scroll(fn() => ['data' => [1]], ScrollMetadata::forPage(1, true))->defer();

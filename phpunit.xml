@@ -4,7 +4,7 @@
          bootstrap="vendor/autoload.php"
          cacheDirectory=".phpunit.cache"
          colors="true"
-         executionOrder="depends,defects"
+         executionOrder="defects"
          beStrictAboutOutputDuringTests="true"
          failOnWarning="true"
          failOnRisky="true"

@@ -13,7 +13,7 @@ For a request without `X-Inertia`, it only adds `Vary: X-Inertia` to the respons
 | When | Then |
 |---|---|
 | A GET whose `X-Inertia-Version` is not `$inertia->version` | `409` with `X-Inertia-Location` (the request URL) and `X-Inertia-Version`, before any handler runs |
-| A `302` after a `PUT`, `PATCH` or `DELETE` | The status becomes `303` |
+| A `302` after a `PUT`, `PATCH`, `DELETE` or `QUERY` | The status becomes `303` |
 | A redirect whose `Location` has a `#fragment`, unless prefetched | A `409` with `X-Inertia-Redirect` instead of `Location`; other headers stay |
 | Always | `Vary: X-Inertia`, added once |
 

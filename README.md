@@ -4,7 +4,9 @@
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-8892BF.svg)](https://php.net/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-An [Inertia.js 3](https://inertiajs.com) server adapter for PSR-7 and PSR-15: build a single-page app with Svelte, Vue or React and server-side routing and controllers, in any PSR framework. It implements the whole [protocol](https://inertiajs.com/docs/v3/core-concepts/the-protocol): partial reloads, deferred, optional, always, merge, once and infinite scroll props, version conflicts, external and fragment redirects, validation errors and error bags, flash data, history encryption, Precognition and server-side rendering.
+An [Inertia.js 3](https://inertiajs.com) server adapter for PSR-7 and PSR-15. Build a single-page app with Svelte, Vue or React and server-side routing and controllers in any PSR framework.
+
+The adapter supports [Inertia 3](https://inertiajs.com/docs/v3/core-concepts/the-protocol) partial reloads, deferred, optional, always, merge, once and infinite scroll props, version conflicts, external and fragment redirects, validation errors and error bags, flash data, history encryption, Precognition and server-side rendering. See the [feature overview](https://solophp.github.io/Inertia/guide/installation#what-is-in-the-package) for coverage and limitations.
 
 > Upgrading from 1.x? Read the [upgrade guide](https://solophp.github.io/Inertia/guide/upgrading). 2.0 speaks the Inertia 3 protocol and needs an Inertia 3 client.
 
@@ -15,6 +17,8 @@ composer require solophp/inertia
 ```
 
 Requires PHP 8.3+, a PSR-7 implementation with PSR-17 factories, and an Inertia.js 3 client such as `@inertiajs/svelte`.
+
+Optional [live props](docs/features/live-props.md) refresh on broadcast events with client 3.11+. [Big integers](docs/features/big-integers.md) preserve large integer IDs in props and flash with client 3.8+.
 
 ## Example
 
@@ -40,7 +44,7 @@ return $inertia->back($request, $response, errors: ['title' => 'The title is req
 return $inertia->redirect($request, $response, '/tasks', flash: ['success' => 'Task created.']);
 ```
 
-`InertiaMiddleware` handles stale assets (a `409` before any handler runs), turns a `302` after `PUT`, `PATCH` or `DELETE` into a `303`, and makes redirects with a fragment reach the client. Shared props come from any middleware: `$handler->handle(Inertia::share($request, ['auth.user' => fn() => $user]))`.
+`InertiaMiddleware` handles stale assets (a `409` before any handler runs), turns a `302` after `PUT`, `PATCH`, `DELETE` or `QUERY` into a `303`, and makes redirects with a fragment reach the client. Shared props come from any middleware: `$handler->handle(Inertia::share($request, ['auth.user' => fn() => $user]))`.
 
 The [Svelte skeleton](https://github.com/SoloPHP/Inertia-Svelte-Skeleton) is a complete application built with it.
 

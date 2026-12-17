@@ -15,6 +15,7 @@
 | `ERROR_BAG` | `X-Inertia-Error-Bag` | The error bag a form's errors go under |
 | `INFINITE_SCROLL_MERGE_INTENT` | `X-Inertia-Infinite-Scroll-Merge-Intent` | `append` or `prepend` |
 | `EXCEPT_ONCE_PROPS` | `X-Inertia-Except-Once-Props` | The once props the client has |
+| `SOCKET_ID` | `X-Socket-Id` | The originating broadcast connection on a same-origin request |
 | `PURPOSE` | `Purpose` | `prefetch` on a prefetch request |
 | `PRECOGNITION` | `Precognition` | `true` on a request that only validates, and on its answer |
 | `PRECOGNITION_VALIDATE_ONLY` | `Precognition-Validate-Only` | The fields a Precognition request validates |

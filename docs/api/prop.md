@@ -15,6 +15,7 @@
 | `prepend(?string $path = null, ?string $matchOn = null)` | Prepended at `$path` in the prop, or at its root |
 | `matchOn(string ...$paths)` | The fields, as paths from the prop, that identify an item |
 | `once()` | Remembered by the client and skipped while it has it |
+| `live($on, $channel = null, ?int $throttle = null)` | Adds [event listeners](/features/live-props) and optionally sets the refresh interval in milliseconds |
 | `as(string\|BackedEnum $key)` | A once prop remembered under `$key` |
 | `until(DateTimeInterface\|DateInterval\|int $ttl)` | A once prop the client forgets after `$ttl` seconds, an interval or a time |
 | `fresh(bool $fresh = true)` | A once prop sent even though the client has it |
@@ -39,6 +40,8 @@ All public and read-only, as the resolver reads them:
 | `fresh` | `bool` | Sent although the client has it |
 | `scroll` | `ScrollMetadata\|Closure\|null` | The infinite scroll cursor, or a Closure that takes the value and returns it |
 | `wrapper` | `string` | The key of an infinite scroll prop's items |
+| `live` | `array` | Event and channel declarations, one per call to `live()` |
+| `throttle` | `?int` | Live refresh interval in milliseconds, or `null` for the client default |
 
 ### Combinations
 
@@ -49,9 +52,15 @@ The constructor throws `LogicException` for a prop that cannot be:
 - always and once;
 - given a once key, expiry or `fresh` without being once (the methods make it once);
 - an infinite scroll prop with another merge;
+- a live prop with merging or infinite scroll;
+- a negative throttle, or a throttle without a live prop;
 - a deep merge with append or prepend paths;
 - matched on a key without merging;
 - wrapping another `Prop`.
+
+## LiveChannel
+
+`new Solo\Inertia\LiveChannel(string $name, string $type = 'public')` describes an unprefixed broadcast channel. Its read-only fields are `name` and `type`. Supported types are `public`, `private`, `presence` and `encrypted-private`. An empty name or unknown type throws `InvalidArgumentException`.
 
 ## ScrollMetadata
 

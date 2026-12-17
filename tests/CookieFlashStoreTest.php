@@ -30,6 +30,19 @@ final class CookieFlashStoreTest extends TestCase
         self::assertTrue((new CookieFlashStore(self::SECRET))->get(self::visit())->isEmpty());
     }
 
+    public function testNestedFlashThatFitsInACookieCanBeReadBack(): void
+    {
+        $store = new CookieFlashStore(self::SECRET);
+        $tree = ['leaf' => 'value'];
+        for ($i = 0; $i < 65; $i++) {
+            $tree = [$tree];
+        }
+        $flash = new Flash(['tree' => $tree]);
+        $request = self::visit(cookies: ['inertia_flash' => self::cookie($store, $flash)]);
+
+        self::assertSame($flash->data, $store->get($request)->data);
+    }
+
     public function testChangedOrForeignCookiesReadAsEmpty(): void
     {
         $store = new CookieFlashStore(self::SECRET);
