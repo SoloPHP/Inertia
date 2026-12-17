@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { version } from '../package.json'
 
 export default defineConfig({
   title: 'Solo Inertia',
@@ -20,7 +21,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/installation' },
       { text: 'Features', link: '/features/responses' },
       { text: 'API', link: '/api/inertia' },
-      { text: 'v2.0.0', link: '/guide/upgrading' },
+      { text: `v${version}`, link: `https://github.com/SoloPHP/Inertia/releases/tag/v${version}` },
       {
         text: 'Links',
         items: [
